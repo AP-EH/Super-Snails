@@ -1,0 +1,2236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Super Snails!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Quicksand', system-ui, sans-serif;
+    color: #2A4019;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  body {
+    background: #003D00;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #app {
+    width: 100%;
+    max-width: 680px;
+    height: 100vh;
+    max-height: 100vh;
+    background: #003D00;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* JUNGLE BACKDROP — top-down trees layered around all sides */
+  .jungle-backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .jungle-backdrop svg { width: 100%; height: 100%; }
+
+  /* SCREENS */
+  .screen {
+    position: absolute;
+    inset: 0;
+    padding: 22px 18px;
+    display: none;
+    flex-direction: column;
+    z-index: 2;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .screen.active { display: flex; }
+
+  /* SHARED STYLES */
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    color: #FFFAEC;
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    font-weight: 800;
+    opacity: 0.85;
+    text-align: center;
+  }
+  .title {
+    font-weight: 800;
+    font-size: 38px;
+    line-height: 1;
+    letter-spacing: -1.2px;
+    margin: 0;
+    color: #FFB84D;
+    text-shadow: 0 3px 0 #854F0B;
+    text-align: center;
+  }
+  .card {
+    background: #FFFAEC;
+    border-radius: 18px;
+    border: 3px solid #854F0B;
+    box-shadow: 0 4px 0 #854F0B;
+    padding: 14px;
+  }
+  .pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    border: 1.5px solid #854F0B;
+  }
+  .btn {
+    background: #FFB84D;
+    border: 3px solid #854F0B;
+    box-shadow: 0 4px 0 #854F0B;
+    border-radius: 100px;
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: 800;
+    color: #854F0B;
+    font-size: 17px;
+    letter-spacing: 0.3px;
+    width: 100%;
+    transition: transform 0.05s, box-shadow 0.05s;
+  }
+  .btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #854F0B;
+  }
+  .btn-secondary {
+    background: #FFFAEC;
+    color: #854F0B;
+  }
+
+  /* Back arrow button — top-left of any screen with a previous screen */
+  .back-btn {
+    position: absolute;
+    top: 22px;
+    left: 18px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #FFFAEC;
+    border: 2.5px solid #854F0B;
+    box-shadow: 0 3px 0 #854F0B;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: transform 0.05s, box-shadow 0.05s;
+    padding: 0;
+    font-family: inherit;
+  }
+  .back-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #854F0B;
+  }
+  .back-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* Inline variant — sits inside a flex row instead of being absolute */
+  .back-btn.inline {
+    position: static;
+    flex-shrink: 0;
+  }
+
+  /* LOBBY */
+  .lobby-title-block {
+    text-align: center;
+    margin: 14px 0 18px;
+    position: relative;
+    z-index: 1;
+  }
+  .lobby-title { font-size: 42px; letter-spacing: -1.5px; }
+  .lobby-title .gold { color: #FFB84D; }
+
+  .featured-card {
+    margin-bottom: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .featured-card:active { transform: scale(0.98); }
+  .featured-card .pick-me {
+    position: absolute;
+    top: -10px;
+    right: 18px;
+    background: #FFB84D;
+    color: #854F0B;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 0 #854F0B;
+    border: 2px solid #854F0B;
+  }
+  .featured-row { display: flex; align-items: center; gap: 14px; }
+  .snail-portrait {
+    border-radius: 50%;
+    width: 92px;
+    height: 92px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 2px solid;
+  }
+  .snail-portrait-small {
+    width: 64px;
+    height: 64px;
+    border-width: 2px;
+  }
+  .featured-info { flex: 1; min-width: 0; }
+  .snail-name { font-weight: 800; font-size: 24px; margin: 0; line-height: 1; color: #2A4019; }
+  .snail-name-small { font-size: 14px; }
+
+  .small-snail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .small-snail-card {
+    border-radius: 14px;
+    border-width: 2.5px;
+    box-shadow: 0 3px 0 #854F0B;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    background: #FFFAEC;
+    border: 2.5px solid #854F0B;
+    transition: transform 0.1s;
+  }
+  .small-snail-card:active { transform: scale(0.97); }
+  .small-snail-card.selected { background: #FFE4B0; }
+
+  .distance-toggle {
+    background: rgba(255, 250, 236, 0.95);
+    border-radius: 100px;
+    padding: 6px;
+    display: flex;
+    gap: 4px;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+    border: 2.5px solid #854F0B;
+    box-shadow: 0 3px 0 #854F0B;
+  }
+  .distance-option {
+    flex: 1;
+    padding: 9px;
+    border-radius: 100px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .distance-option.active {
+    background: #FFB84D;
+    box-shadow: 0 2px 0 #854F0B;
+    border: 1.5px solid #854F0B;
+  }
+  .distance-option p { margin: 0; font-weight: 800; font-size: 13px; color: #5C6F2F; }
+  .distance-option p.sub { font-size: 10px; opacity: 0.75; }
+  .distance-option.active p { color: #854F0B; }
+
+  /* TUTORIAL */
+  .tutorial-power-card {
+    border: 3px solid #FFB84D;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .tutorial-power-card .your-power-badge {
+    position: absolute;
+    top: -10px;
+    left: 18px;
+    background: #FFB84D;
+    color: #854F0B;
+    padding: 4px 12px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 0 #854F0B;
+    border: 2px solid #854F0B;
+    text-transform: uppercase;
+  }
+  .you-picked-label {
+    font-size: 11px;
+    color: #5C6F2F;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .tutorial-divider {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: #FFFAEC;
+    margin: 0 0 8px;
+    text-transform: uppercase;
+    font-weight: 800;
+    opacity: 0.7;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+  .tutorial-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+    position: relative;
+    z-index: 1;
+  }
+  .tutorial-card {
+    background: #FFFAEC;
+    border-radius: 16px;
+    border: 2.5px solid #854F0B;
+    box-shadow: 0 3px 0 #854F0B;
+    padding: 12px 10px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .tutorial-card-icon {
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-width: 2px;
+    border-style: solid;
+  }
+  .tutorial-card-text { flex: 1; min-width: 0; }
+  .tutorial-card-text h3 {
+    font-weight: 800;
+    font-size: 14px;
+    margin: 0 0 2px;
+    color: #2A4019;
+  }
+  .tutorial-card-text p {
+    font-size: 11px;
+    color: #5C6F2F;
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* RACE SCREEN */
+  .race-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    gap: 8px;
+    position: relative;
+    z-index: 2;
+  }
+  .race-pill {
+    background: #FFFAEC;
+    padding: 6px 12px;
+    border-radius: 100px;
+    border: 2.5px solid #854F0B;
+    box-shadow: 0 2px 0 #854F0B;
+    text-align: center;
+    min-width: 60px;
+  }
+  .race-pill .pill-label {
+    font-size: 9px;
+    color: #5C6F2F;
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .race-pill .pill-value {
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1;
+    color: #2A4019;
+  }
+  .race-name-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: #FFFAEC;
+    margin: 0;
+    text-transform: uppercase;
+    font-weight: 800;
+    opacity: 0.85;
+  }
+
+  .progress-strip {
+    background: rgba(255, 250, 236, 0.95);
+    padding: 5px 8px;
+    border-radius: 10px;
+    border: 2px solid #854F0B;
+    margin-bottom: 6px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    position: relative;
+    z-index: 2;
+  }
+  .progress-strip-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .progress-strip-item .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .progress-strip-item .name {
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .progress-strip-item .pct {
+    margin-left: auto;
+    font-weight: 800;
+    color: #2A4019;
+    font-family: 'Courier New', monospace;
+    flex-shrink: 0;
+  }
+
+  .track {
+    position: relative;
+    background: #C9A063;
+    border-radius: 12px;
+    border: 4px solid #5C3408;
+    box-shadow: 0 4px 0 #3B2105;
+    overflow: hidden;
+    margin-bottom: 8px;
+    flex: 1;
+    min-height: 200px;
+    z-index: 2;
+    touch-action: none;
+  }
+  .lane-divider {
+    position: absolute;
+    left: 0;
+    right: 30px;
+    height: 0;
+    border-top: 2px dashed rgba(92, 52, 8, 0.5);
+  }
+  .lane-label {
+    position: absolute;
+    left: 8px;
+    font-size: 9px;
+    font-weight: 800;
+    color: rgba(92, 52, 8, 0.55);
+    letter-spacing: 0.8px;
+    pointer-events: none;
+  }
+  .lane-label.you { color: #854F0B; }
+  .your-lane-highlight {
+    position: absolute;
+    left: 0;
+    right: 30px;
+    background: rgba(255, 184, 77, 0.18);
+    pointer-events: none;
+  }
+  .finish-strip {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 24px;
+    background: repeating-conic-gradient(from 0deg at 50% 50%, #FFFAEC 0deg 90deg, #2A4019 90deg 180deg);
+    background-size: 12px 12px;
+    border-left: 2px solid #FFFAEC;
+  }
+  .race-snail {
+    position: absolute;
+    width: 50px;
+    height: 42px;
+    pointer-events: none;
+    transition: transform 0.05s;
+    will-change: transform, left, top;
+  }
+  .race-snail.you { pointer-events: auto; cursor: grab; }
+  .race-snail.you:active { cursor: grabbing; }
+  .race-snail.boosted { filter: drop-shadow(0 0 6px #FFB84D); }
+  .race-snail.shielded { filter: drop-shadow(0 0 6px #5DCAA5); }
+  .race-snail.asleep { filter: grayscale(0.4) brightness(0.85); }
+  .race-snail.veering { filter: drop-shadow(0 0 6px #D85A30); animation: veering-wiggle 0.4s ease-in-out infinite; }
+  .race-snail.lettuce-boost {
+    filter: drop-shadow(0 0 8px #97C459) drop-shadow(0 0 4px #97C459);
+    animation: lettuce-pulse 0.4s ease-in-out infinite;
+  }
+  @keyframes veering-wiggle {
+    0%, 100% { transform: rotate(-3deg); }
+    50% { transform: rotate(3deg); }
+  }
+  @keyframes lettuce-pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  /* Speed-line trail behind a lettuce-boosted snail */
+  .speed-trail {
+    position: absolute;
+    pointer-events: none;
+    width: 60px;
+    height: 30px;
+    transform: translate(-100%, -50%);
+    background: linear-gradient(to right, rgba(151,196,89,0) 0%, rgba(151,196,89,0.5) 60%, rgba(151,196,89,0.85) 100%);
+    border-radius: 50%;
+    filter: blur(2px);
+  }
+
+  .track-lettuce {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    pointer-events: none;
+  }
+
+  .slime-puddle {
+    position: absolute;
+    width: 60px;
+    height: 28px;
+    background: radial-gradient(ellipse, rgba(151, 196, 89, 0.7) 0%, rgba(151, 196, 89, 0) 70%);
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+
+  .race-status-bubble {
+    position: absolute;
+    background: #FFFAEC;
+    border: 2px solid #854F0B;
+    border-radius: 8px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #854F0B;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+    white-space: nowrap;
+    animation: bubble-pop 1s ease-out forwards;
+  }
+  .race-status-bubble.yum {
+    background: #C0DD97;
+    border-color: #27500A;
+    color: #27500A;
+    font-size: 13px;
+    padding: 3px 10px;
+  }
+  @keyframes bubble-pop {
+    0%   { transform: translate(-50%, -90%) scale(0.5); opacity: 0; }
+    20%  { transform: translate(-50%, -110%) scale(1.2); opacity: 1; }
+    40%  { transform: translate(-50%, -110%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -150%) scale(1); opacity: 0; }
+  }
+
+  .countdown-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 61, 0, 0.55);
+    pointer-events: none;
+    z-index: 50;
+  }
+  .countdown-overlay.hidden { display: none; }
+  .countdown-num {
+    font-size: 96px;
+    font-weight: 800;
+    color: #FFB84D;
+    text-shadow: 0 6px 0 #854F0B;
+    letter-spacing: -3px;
+    line-height: 1;
+    animation: countdown-pop 0.45s ease-out;
+  }
+  .countdown-num.go {
+    font-size: 70px;
+    letter-spacing: -1px;
+  }
+  @keyframes countdown-pop {
+    0% { transform: scale(0.4); opacity: 0; }
+    40% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Asleep Zzz bubble */
+  .race-zzz-bubble {
+    position: absolute;
+    color: #FFFAEC;
+    font-size: 18px;
+    font-weight: 800;
+    text-shadow: 0 1px 0 #2A4019;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+    animation: zzz-float 1.5s ease-in-out infinite;
+  }
+  @keyframes zzz-float {
+    0%, 100% { transform: translate(-50%, -100%); opacity: 0.85; }
+    50% { transform: translate(-50%, -130%); opacity: 1; }
+  }
+
+  /* Power flash */
+  .power-flash {
+    position: absolute;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    font-size: 28px;
+    font-weight: 800;
+    color: #FFB84D;
+    text-shadow: 0 3px 0 #854F0B;
+    animation: power-flash-anim 0.6s ease-out forwards;
+  }
+  @keyframes power-flash-anim {
+    0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0; }
+    30% { transform: translate(-50%, -50%) scale(1.4); opacity: 1; }
+    100% { transform: translate(-50%, -130%) scale(1.6); opacity: 0; }
+  }
+
+  .morale-card {
+    background: #FFFAEC;
+    border-radius: 12px;
+    border: 2.5px solid #854F0B;
+    box-shadow: 0 3px 0 #854F0B;
+    padding: 7px 10px;
+    margin-bottom: 8px;
+    position: relative;
+    z-index: 2;
+  }
+  .morale-card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .morale-card-label {
+    font-size: 10px;
+    color: #5C6F2F;
+    margin: 0;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .morale-card-pct {
+    font-size: 11px;
+    color: #2A4019;
+    margin: 0;
+    font-weight: 800;
+    font-family: 'Courier New', monospace;
+  }
+  .morale-bar-track {
+    background: #E8DDC4;
+    border-radius: 100px;
+    height: 10px;
+    overflow: hidden;
+    border: 1.5px solid #854F0B;
+  }
+  .morale-bar-fill {
+    height: 100%;
+    background: #1D9E75;
+    border-radius: 100px;
+    transition: width 0.2s, background 0.2s;
+  }
+  .morale-bar-fill.low { background: #D85A30; }
+  .morale-bar-fill.mid { background: #FFB84D; }
+
+  .race-bottom-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+    position: relative;
+    z-index: 2;
+  }
+
+  .lettuce-tray {
+    flex: 1;
+    background: #FFFAEC;
+    border-radius: 12px;
+    border: 2.5px solid #854F0B;
+    box-shadow: 0 3px 0 #854F0B;
+    padding: 6px;
+  }
+  .lettuce-tray-label {
+    font-size: 9px;
+    color: #5C6F2F;
+    margin: 0 0 4px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .lettuce-slots {
+    display: flex;
+    gap: 4px;
+    justify-content: center;
+  }
+  .lettuce-slot {
+    background: #C0DD97;
+    border: 1.5px solid #27500A;
+    border-radius: 8px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .lettuce-slot:active { cursor: grabbing; }
+  .lettuce-slot.empty {
+    background: rgba(192, 221, 151, 0.25);
+    border: 1.5px dashed rgba(39, 80, 10, 0.4);
+    cursor: default;
+  }
+
+  .power-button {
+    background: #FFB84D;
+    border-radius: 50%;
+    width: 70px;
+    height: 70px;
+    border: 3px solid #854F0B;
+    box-shadow: 0 4px 0 #854F0B;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: transform 0.05s, box-shadow 0.05s;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .power-button:active:not(.disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #854F0B;
+  }
+  .power-button.disabled {
+    background: #5C6F2F;
+    cursor: default;
+  }
+  .power-button-icon { width: 28px; height: 28px; }
+  .power-button-label {
+    font-size: 8px;
+    color: #854F0B;
+    margin: 2px 0 0;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    line-height: 1;
+  }
+  .power-button.disabled .power-button-label { color: #FFFAEC; }
+  .power-button-status {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: #1D9E75;
+    color: #FFFAEC;
+    padding: 2px 7px;
+    border-radius: 100px;
+    font-size: 9px;
+    font-weight: 800;
+    border: 2px solid #0F6E56;
+    pointer-events: none;
+  }
+  .power-button-status.cd {
+    background: #5C3408;
+    border-color: #2A4019;
+    font-family: 'Courier New', monospace;
+  }
+
+  /* RESULTS */
+  .results-hero {
+    text-align: center;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .results-hero-portrait {
+    margin: 8px auto 12px;
+    width: 110px;
+    height: 110px;
+    border-width: 3px;
+  }
+  .results-medal-badge {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 16px;
+    border-radius: 100px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    border: 2px solid;
+    z-index: 1;
+  }
+  .standings-card {
+    border-radius: 16px;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 1;
+    padding: 10px;
+  }
+  .standings-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    border: 2px solid;
+    margin-bottom: 4px;
+  }
+  .standings-row:last-child { margin-bottom: 0; }
+  .standings-row .position {
+    border-radius: 50%;
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-width: 2px;
+    border-style: solid;
+    font-weight: 800;
+    font-size: 12px;
+  }
+  .standings-row .small-portrait {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-width: 1.5px;
+    border-style: solid;
+  }
+  .standings-row .name { font-weight: 800; font-size: 13px; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .standings-row .time { font-weight: 800; font-size: 12px; margin: 0; font-family: 'Courier New', monospace; flex-shrink: 0; }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 12px;
+    position: relative;
+    z-index: 1;
+  }
+  .stat-card {
+    background: #FFFAEC;
+    border-radius: 10px;
+    padding: 8px 6px;
+    border: 2px solid #854F0B;
+    box-shadow: 0 2px 0 #854F0B;
+    text-align: center;
+  }
+  .stat-card .stat-value {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1;
+    color: #2A4019;
+  }
+  .stat-card .stat-label {
+    font-size: 9px;
+    color: #5C6F2F;
+    margin: 4px 0 0;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .results-cta-row {
+    display: flex;
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+  .results-cta-row .btn { width: auto; }
+  .results-cta-row .btn-secondary { flex: 0 0 auto; padding: 12px 18px; font-size: 14px; }
+  .results-cta-row .btn-primary { flex: 1; padding: 12px; font-size: 16px; }
+
+  /* Hide scrollbars but keep scroll */
+  .screen::-webkit-scrollbar { display: none; }
+  .screen { scrollbar-width: none; }
+
+  /* Tiny screens */
+  @media (max-height: 700px) {
+    .lobby-title { font-size: 36px; }
+    .snail-portrait { width: 80px; height: 80px; }
+    .snail-portrait-small { width: 56px; height: 56px; }
+    .featured-card { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Jungle backdrop SVG (top-down trees) — added by JS once and reused -->
+  <div class="jungle-backdrop" id="jungleBackdrop"></div>
+
+  <!-- Screens are rendered by JS into these containers -->
+  <div class="screen" id="screen-lobby"></div>
+  <div class="screen" id="screen-tutorial"></div>
+  <div class="screen" id="screen-race"></div>
+  <div class="screen" id="screen-results"></div>
+</div>
+
+<script>
+// ============================================================================
+//   SUPER SNAILS — single-file game
+// ============================================================================
+
+// ----- Snail SVGs ---------------------------------------------------------
+// The snail SVG is parameterized so each snail uses their own colors + power emblem
+function snailSVG(snail, scale = 1) {
+  const w = 50 * scale, h = 42 * scale;
+  const emblems = {
+    shelly: '',
+    sparky: '<path d="M22 13 L28 17 L25 19 L31 24 L24 22 L26 28 L20 22 L23 20 Z" fill="#FFB84D" stroke="#854F0B" stroke-width="0.6" stroke-linejoin="round"/>',
+    speedy: '<path d="M16 16 L24 19 M16 22 L24 22 M16 28 L24 25" stroke="#3C3489" stroke-width="1.4" fill="none" stroke-linecap="round" opacity="0.7"/>',
+    slimey: '<ellipse cx="22" cy="36" rx="3" ry="1.5" fill="#97C459" opacity="0.7"/><ellipse cx="11" cy="38" rx="2.5" ry="1.2" fill="#97C459" opacity="0.7"/>'
+  };
+  return `<svg viewBox="0 0 60 50" width="${w}" height="${h}">
+    <ellipse cx="22" cy="44" rx="18" ry="2.5" fill="${snail.bodyColor}" opacity="0.18"/>
+    <path d="M2 42 Q3 32 14 30 Q28 28 36 34 Q40 40 32 42 L5 42 Q0 42 2 42 Z" fill="${snail.bodyColor}"/>
+    <ellipse cx="26" cy="22" rx="14" ry="14" fill="${snail.shellColor}" stroke="${snail.darkColor}" stroke-width="1.2"/>
+    <path d="M26 22 m-10 0 a10 10 0 1 1 20 0 a7 7 0 1 1 -14 0 a4 4 0 1 1 8 0 a1.5 1.5 0 1 1 -3 0" fill="none" stroke="${snail.darkColor}" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M40 28 Q47 27 48 19" stroke="${snail.bodyColor}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M44 32 Q51 32 52 24" stroke="${snail.bodyColor}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="48" cy="19" rx="3.2" ry="3.5" fill="#2A4019"/>
+    <ellipse cx="52" cy="24" rx="3.2" ry="3.5" fill="#2A4019"/>
+    <circle cx="48.8" cy="18" r="1.2" fill="white"/>
+    <circle cx="52.8" cy="23" r="1.2" fill="white"/>
+    <circle cx="47.5" cy="20" r="0.5" fill="white"/>
+    <circle cx="51.5" cy="25" r="0.5" fill="white"/>
+    <ellipse cx="20" cy="38" rx="2.5" ry="1.5" fill="#FFB84D" opacity="0.55"/>
+    <ellipse cx="9" cy="38" rx="2.5" ry="1.5" fill="#FFB84D" opacity="0.55"/>
+    <path d="M13 35 Q15 37 18 35" stroke="#2A4019" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    ${emblems[snail.id] || ''}
+  </svg>`;
+}
+
+function lettuceSVG(size = 22) {
+  return `<svg viewBox="0 0 32 32" width="${size}" height="${size}">
+    <path d="M16 4 Q8 6 6 14 Q4 22 12 26 Q16 28 20 26 Q28 22 26 14 Q24 6 16 4 Z" fill="#97C459" stroke="#3B6D11" stroke-width="1"/>
+    <path d="M16 4 Q14 14 12 26" stroke="#3B6D11" stroke-width="0.7" fill="none" opacity="0.6"/>
+    <path d="M16 4 Q14 7 11 8 Q9 7 8 5 Q12 5 16 4 Z" fill="#639922"/>
+  </svg>`;
+}
+
+// Back-arrow button HTML — placed top-left on screens with a previous screen
+function backBtnHTML(id) {
+  return `<button class="back-btn" id="${id}" aria-label="Back">
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M15 6 L9 12 L15 18" stroke="#854F0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>`;
+}
+
+function powerIconSVG(snailId) {
+  const icons = {
+    shelly: `<circle cx="16" cy="16" r="11" fill="none" stroke="#FFFAEC" stroke-width="2.5"/>
+             <path d="M16 16 m-6 0 a6 6 0 1 1 12 0 a4 4 0 1 1 -8 0 a2 2 0 1 1 4 0" fill="none" stroke="#FFFAEC" stroke-width="2"/>`,
+    sparky: `<path d="M14 6 L20 12 L17 14 L23 19 L16 17 L18 23 L11 17 L14 15 L9 9 Z" fill="#FFFAEC" stroke="#854F0B" stroke-width="0.8" stroke-linejoin="round"/>`,
+    speedy: `<path d="M8 11 L20 11 M8 16 L22 16 M8 21 L20 21" stroke="#FFFAEC" stroke-width="2.5" stroke-linecap="round"/>
+             <path d="M22 8 L26 16 L22 24" stroke="#FFFAEC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`,
+    slimey: `<ellipse cx="11" cy="20" rx="6" ry="3" fill="#FFFAEC" opacity="0.85"/>
+             <ellipse cx="20" cy="14" rx="5" ry="2.5" fill="#FFFAEC" opacity="0.7"/>
+             <ellipse cx="16" cy="22" rx="4" ry="2" fill="#FFFAEC" opacity="0.5"/>`
+  };
+  return `<svg viewBox="0 0 32 32" class="power-button-icon">${icons[snailId]}</svg>`;
+}
+
+// ----- Snail data ----------------------------------------------------------
+const SNAILS = {
+  shelly: {
+    id: 'shelly',
+    name: 'Shelly',
+    bodyColor: '#1D9E75',
+    shellColor: '#9FE1CB',
+    darkColor: '#0F6E56',
+    portraitBg: '#C8F0DC',
+    pillBg: '#C8F0DC',
+    powerName: 'SHELL SPIN',
+    powerLabel: 'SPIN',
+    powerDesc: 'brief shield + speed burst',
+    powerLong: 'Tap the power button mid-race for a brief shield + speed burst.',
+    powerCooldown: 22,
+    powerDuration: 4,
+  },
+  sparky: {
+    id: 'sparky',
+    name: 'Sparky',
+    bodyColor: '#BA7517',
+    shellColor: '#FAC775',
+    darkColor: '#854F0B',
+    portraitBg: '#FFE4B0',
+    pillBg: '#FFE4B0',
+    powerName: 'LIGHTNING DASH',
+    powerLabel: 'DASH',
+    powerDesc: 'huge speed burst',
+    powerLong: 'Tap the power button to unleash a huge speed burst.',
+    powerCooldown: 26,
+    powerDuration: 2.5,
+  },
+  speedy: {
+    id: 'speedy',
+    name: 'Speedy',
+    bodyColor: '#7F77DD',
+    shellColor: '#CECBF6',
+    darkColor: '#3C3489',
+    portraitBg: '#E5DDFF',
+    pillBg: '#E5DDFF',
+    powerName: 'FAST FORWARD',
+    powerLabel: 'WARP',
+    powerDesc: 'skip ahead instantly',
+    powerLong: 'Tap the power button to skip ahead 8% of the track instantly.',
+    powerCooldown: 30,
+    powerDuration: 0,
+  },
+  slimey: {
+    id: 'slimey',
+    name: 'Slimey',
+    bodyColor: '#639922',
+    shellColor: '#C0DD97',
+    darkColor: '#27500A',
+    portraitBg: '#C0DD97',
+    pillBg: '#C0DD97',
+    powerName: 'SLIME TRAIL',
+    powerLabel: 'SLIME',
+    powerDesc: 'slows snails behind',
+    powerLong: 'Tap the power button to leave slime puddles that slow trailing rivals.',
+    powerCooldown: 22,
+    powerDuration: 8,
+  }
+};
+const SNAIL_ORDER = ['shelly', 'sparky', 'speedy', 'slimey'];
+const DISTANCES = {
+  sprint: { id: 'sprint', name: 'Sprint', label: '45s', durationSec: 45 },
+  classic: { id: 'classic', name: 'Classic', label: '90s', durationSec: 90 },
+  marathon: { id: 'marathon', name: 'Marathon', label: '3 min', durationSec: 180 },
+};
+
+// ----- Global state --------------------------------------------------------
+const state = {
+  screen: 'lobby',
+  pickedSnail: 'shelly',
+  pickedDistance: 'classic',
+  race: null,        // populated when race starts
+  results: null,     // populated when race ends
+};
+
+// ----- Jungle backdrop -----------------------------------------------------
+function buildJungleBackdrop() {
+  const svgNS = 'http://www.w3.org/2000/svg';
+  // Top-down tree: shadow + trunk peek + 4 layered canopy circles
+  const treeGroup = `<g id="tree">
+    <ellipse cx="0" cy="22" rx="22" ry="4" fill="#000" opacity="0.4"/>
+    <ellipse cx="0" cy="14" rx="4" ry="6" fill="#5C3408"/>
+    <circle cx="-2" cy="-4" r="22" fill="#27500A"/>
+    <circle cx="-10" cy="-12" r="11" fill="#3B6D11"/>
+    <circle cx="8" cy="-10" r="10" fill="#1D9E75"/>
+    <circle cx="0" cy="4" r="9" fill="#3B6D11"/>
+  </g>`;
+  // Place trees around the perimeter. Position values are tuned for a 680x?? viewBox.
+  const positions = [];
+  // Top row
+  for (let x = 20; x <= 660; x += 70) positions.push({ x, y: 35 + ((x/70) % 2) * 4 });
+  // Side gutters down both edges
+  for (let y = 130; y <= 600; y += 90) {
+    positions.push({ x: 22, y });
+    positions.push({ x: 655, y });
+  }
+  // Bottom row
+  for (let x = 20; x <= 660; x += 70) positions.push({ x, y: 690 + ((x/70) % 2) * 4 });
+
+  const uses = positions.map(p => `<use href="#tree" x="${p.x}" y="${p.y}"/>`).join('');
+  document.getElementById('jungleBackdrop').innerHTML = `
+    <svg viewBox="0 0 680 760" preserveAspectRatio="xMidYMid slice">
+      <defs>${treeGroup}</defs>
+      ${uses}
+    </svg>`;
+}
+
+// ----- Screen routing ------------------------------------------------------
+function showScreen(name) {
+  state.screen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (name === 'lobby') renderLobby();
+  if (name === 'tutorial') renderTutorial();
+  if (name === 'race') startRace();
+  if (name === 'results') renderResults();
+}
+
+// ----- Lobby ---------------------------------------------------------------
+function renderLobby() {
+  const featured = SNAILS[state.pickedSnail];
+  const others = SNAIL_ORDER.filter(id => id !== state.pickedSnail);
+
+  const distanceTabs = Object.values(DISTANCES).map(d => `
+    <div class="distance-option ${state.pickedDistance === d.id ? 'active' : ''}" data-dist="${d.id}">
+      <p>${d.name}</p>
+      <p class="sub">${d.label}</p>
+    </div>
+  `).join('');
+
+  const smallCards = others.map(id => {
+    const s = SNAILS[id];
+    return `
+      <div class="small-snail-card" data-snail="${id}">
+        <div class="snail-portrait snail-portrait-small" style="background:${s.portraitBg};border-color:${s.darkColor};margin:0 auto 8px;">
+          ${snailSVG(s, 0.95)}
+        </div>
+        <p class="snail-name snail-name-small">${s.name}</p>
+        <span class="pill" style="background:${s.pillBg};color:${s.darkColor};border-color:${s.darkColor};font-size:9px;padding:2px 6px;margin-top:4px;display:inline-block;">${s.powerName}</span>
+      </div>`;
+  }).join('');
+
+  document.getElementById('screen-lobby').innerHTML = `
+    <div class="lobby-title-block">
+      <p class="eyebrow">today's runners!</p>
+      <h1 class="title lobby-title">Super <span class="gold">Snails!</span></h1>
+    </div>
+
+    <div class="card featured-card">
+      <div class="pick-me">★ pick me!</div>
+      <div class="featured-row">
+        <div class="snail-portrait" style="background:${featured.portraitBg};border-color:${featured.darkColor};">
+          ${snailSVG(featured, 1.4)}
+        </div>
+        <div class="featured-info">
+          <p class="snail-name">${featured.name}</p>
+          <span class="pill" style="background:${featured.pillBg};color:${featured.darkColor};border-color:${featured.darkColor};margin-top:8px;">${featured.powerName}</span>
+          <p style="font-size:11px;color:#5C6F2F;margin:6px 0 0;font-weight:600;line-height:1.4;">${featured.powerDesc}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="small-snail-grid">${smallCards}</div>
+
+    <div class="distance-toggle">${distanceTabs}</div>
+
+    <button class="btn" id="lobby-go">⚔ Let's race! →</button>
+  `;
+
+  // Wire up pickers
+  document.querySelectorAll('[data-snail]').forEach(el => {
+    el.addEventListener('click', () => {
+      state.pickedSnail = el.dataset.snail;
+      renderLobby();
+    });
+  });
+  document.querySelectorAll('[data-dist]').forEach(el => {
+    el.addEventListener('click', () => {
+      state.pickedDistance = el.dataset.dist;
+      renderLobby();
+    });
+  });
+  document.getElementById('lobby-go').addEventListener('click', () => showScreen('tutorial'));
+}
+
+// ----- Tutorial ------------------------------------------------------------
+function renderTutorial() {
+  const s = SNAILS[state.pickedSnail];
+  const mechanics = [
+    { title: 'Pet', desc: 'Drag in your lane to keep morale up.', bg: '#C8F0DC', dark: '#0F6E56', icon: snailSVG(SNAILS.shelly, 0.6) },
+    { title: 'Steer', desc: 'Use ↑↓ arrow keys to steer back to lane!', bg: '#FFE4B0', dark: '#854F0B',
+      icon: `<svg viewBox="0 0 32 32" width="26" height="26">
+        <rect x="9" y="3" width="14" height="11" rx="2.5" fill="#FFFAEC" stroke="#854F0B" stroke-width="1.5"/>
+        <path d="M16 6.5 L13 10.5 L19 10.5 Z" fill="#854F0B"/>
+        <rect x="9" y="18" width="14" height="11" rx="2.5" fill="#FFFAEC" stroke="#854F0B" stroke-width="1.5"/>
+        <path d="M16 26 L13 22 L19 22 Z" fill="#854F0B"/>
+      </svg>` },
+    { title: 'Lure', desc: 'Drag lettuce onto the track for a boost.', bg: '#C0DD97', dark: '#27500A',
+      icon: lettuceSVG(26) },
+    { title: 'Power', desc: 'Tap your power when it\'s ready.', bg: '#FFE4B0', dark: '#854F0B',
+      icon: `<svg viewBox="0 0 32 32" width="26" height="26">
+        <circle cx="16" cy="16" r="11" fill="#FFB84D" stroke="#854F0B" stroke-width="1.4"/>
+        <path d="M14 8 L11 17 L16 17 L13 24 L21 13 L16 13 L19 8 Z" fill="#FFFAEC" stroke="#854F0B" stroke-width="0.6" stroke-linejoin="round"/>
+      </svg>` }
+  ];
+
+  document.getElementById('screen-tutorial').innerHTML = `
+    ${backBtnHTML('tut-back')}
+    <div style="text-align: center; margin: 14px 0 16px; position: relative; z-index: 1;">
+      <p class="eyebrow">get ready!</p>
+      <h1 class="title">How to coach</h1>
+    </div>
+
+    <div class="card tutorial-power-card">
+      <div class="your-power-badge">★ your power</div>
+      <div class="featured-row" style="margin-top:6px;">
+        <div class="snail-portrait" style="background:${s.portraitBg};border-color:${s.darkColor};width:76px;height:76px;border-width:2.5px;">
+          ${snailSVG(s, 1.15)}
+        </div>
+        <div class="featured-info">
+          <p class="you-picked-label">you picked</p>
+          <p class="snail-name" style="font-size:18px;margin-top:2px;">${s.name}</p>
+          <span class="pill" style="background:${s.pillBg};color:${s.darkColor};border-color:${s.darkColor};margin-top:6px;">${s.powerName}</span>
+          <p style="font-size:11px;color:#5C6F2F;margin:6px 0 0;font-weight:600;line-height:1.4;">${s.powerLong}</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="tutorial-divider">— and your job —</p>
+
+    <div class="tutorial-grid">
+      ${mechanics.map(m => `
+        <div class="tutorial-card">
+          <div class="tutorial-card-icon" style="background:${m.bg};border-color:${m.dark};">${m.icon}</div>
+          <div class="tutorial-card-text">
+            <h3>${m.title}</h3>
+            <p>${m.desc}</p>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <button class="btn" id="tut-go">Let's go! →</button>
+  `;
+  document.getElementById('tut-go').addEventListener('click', () => showScreen('race'));
+  document.getElementById('tut-back').addEventListener('click', () => showScreen('lobby'));
+}
+
+// ============================================================================
+//   RACE  — the meat of the game
+// ============================================================================
+
+let raceFrame = null;
+let raceLastT = 0;
+
+function startRace() {
+  const distance = DISTANCES[state.pickedDistance];
+  // Build per-snail race state
+  const snails = SNAIL_ORDER.map((id, idx) => {
+    const s = SNAILS[id];
+    return {
+      id,
+      lane: idx,                      // 0..3
+      progress: 0,                    // 0..1 along the track (x axis)
+      laneOffset: 0,                  // -1..1, vertical wobble within the lane (you can drag back to 0)
+      morale: 0.85,
+      baseSpeed: 0.92 + Math.random() * 0.16,    // randomized, will be re-tuned by calibration below
+      speedMod: 1,                    // current multiplier from boosts/slowdowns
+      power: 1,                       // 0..1, fills up when on cooldown
+      powerActive: 0,                 // seconds remaining of active power
+      shielded: 0,                    // for Shelly's spin
+      lettuceQueue: [],               // chunks of lettuce eaten that are giving small boosts
+      slimedUntil: 0,                 // race-time when slime effect ends
+      asleep: 0,                      // seconds remaining asleep
+      veerPhase: Math.random() * 6.28,
+      veerSpeed: 0.4 + Math.random() * 0.4,
+      finishTime: null,
+      isYou: id === state.pickedSnail,
+      // AI stuff
+      aiNextLettuceAt: 6 + Math.random() * 10,    // first auto-lettuce later (was 4-12s, now 6-16s)
+      aiNextPowerAt: 14 + Math.random() * 18,      // first auto-power later (was 8-22s, now 14-32s)
+    };
+  });
+
+  // Calibrate so the leader finishes near the end of the timer
+  // Leader speed should bring progress to ~1 around t = duration * 0.92
+  // We bias slightly so player can still win
+  const targetFinishT = distance.durationSec * 0.94;
+  // baseSpeed * 1.0 (no boosts) over targetFinishT seconds = 1
+  // -> baseSpeed = 1 / targetFinishT
+  // We want this to be the *fastest* AI so we set the highest base near this
+  const idealBase = 1 / targetFinishT;
+  // Distribute base speeds: leader at idealBase, others slightly slower
+  const speeds = [1.0, 0.95, 0.9, 0.86]; // multipliers from leader
+  // shuffle a bit so player doesn't always face same line-up
+  speeds.sort(() => Math.random() - 0.5);
+  snails.forEach((sn, i) => sn.baseSpeed = idealBase * speeds[i] * (0.95 + Math.random() * 0.1));
+
+  state.race = {
+    distance,
+    duration: distance.durationSec,
+    elapsed: 0,
+    timeLeft: distance.durationSec,
+    countdown: 3.5,                       // 3.5 seconds: 3, 2, 1, GO! then race begins
+    snails,
+    yourSnail: snails.find(s => s.isYou),
+    lettuceTray: [true, true, true, true, true],   // 5 slots, true = available
+    lettuceRefillTimer: 0,
+    trackLettuce: [],   // [{laneIdx, x (0..1), id}]
+    slimePuddles: [],   // [{laneIdx, x, expiresAt}]
+    statusBubbles: [],  // [{snailIdx, text, expiresAt}]
+    raceOver: false,
+    finishOrder: [],
+    stats: { lettuceUsed: 0, powersUsed: 0, peakMorale: 0.85 },
+  };
+
+  buildRaceDOM();
+  raceLastT = performance.now();
+  if (raceFrame) cancelAnimationFrame(raceFrame);
+  raceFrame = requestAnimationFrame(raceTick);
+}
+
+function buildRaceDOM() {
+  const race = state.race;
+  const youSnail = race.yourSnail;
+  const dist = race.distance;
+
+  // Progress strip rows
+  const progressRows = SNAIL_ORDER.map(id => {
+    const s = SNAILS[id];
+    return `
+      <div class="progress-strip-item" data-snail-id="${id}">
+        <span class="dot" style="background:${s.bodyColor}"></span>
+        <span class="name" style="color:${s.darkColor}">${s.name}</span>
+        <span class="pct" data-pct-for="${id}">0%</span>
+      </div>`;
+  }).join('');
+
+  // Lane labels
+  let laneLabels = '';
+  for (let i = 0; i < 4; i++) {
+    const sn = race.snails[i];
+    const sd = SNAILS[sn.id];
+    const isYou = sn.isYou;
+    laneLabels += `<div class="lane-label ${isYou ? 'you' : ''}" data-lane-label="${i}" style="top:0;">LANE ${i+1} · ${sd.name.toUpperCase()}${isYou ? ' (YOU)' : ''}</div>`;
+  }
+
+  document.getElementById('screen-race').innerHTML = `
+    <div class="race-top-bar">
+      <button class="back-btn inline" id="race-back" aria-label="Quit race">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M15 6 L9 12 L15 18" stroke="#854F0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <div class="race-pill">
+        <p class="pill-label">time</p>
+        <p class="pill-value" id="race-time">${formatTime(race.timeLeft)}</p>
+      </div>
+      <p class="race-name-label">${dist.name} race</p>
+      <div class="race-pill">
+        <p class="pill-label">your pos</p>
+        <p class="pill-value" id="race-pos">--</p>
+      </div>
+    </div>
+
+    <div class="progress-strip">${progressRows}</div>
+
+    <div class="track" id="track">
+      <div class="lane-divider" id="div-1"></div>
+      <div class="lane-divider" id="div-2"></div>
+      <div class="lane-divider" id="div-3"></div>
+      <div class="finish-strip"></div>
+      <div class="your-lane-highlight" id="your-lane-hi"></div>
+      ${laneLabels}
+      <div class="countdown-overlay" id="countdown-overlay"><div class="countdown-num" id="countdown-num">3</div></div>
+    </div>
+
+    <div class="morale-card">
+      <div class="morale-card-row">
+        <p class="morale-card-label">morale · pet your snail!</p>
+        <p class="morale-card-pct" id="morale-pct">85%</p>
+      </div>
+      <div class="morale-bar-track"><div class="morale-bar-fill" id="morale-fill" style="width:85%"></div></div>
+    </div>
+
+    <div class="race-bottom-row">
+      <div class="lettuce-tray">
+        <p class="lettuce-tray-label">lettuce tray · drag to track!</p>
+        <div class="lettuce-slots" id="lettuce-slots"></div>
+      </div>
+      <div class="power-button" id="power-button">
+        ${powerIconSVG(youSnail.id)}
+        <p class="power-button-label">${SNAILS[youSnail.id].powerLabel}</p>
+        <div class="power-button-status" id="power-status">READY</div>
+      </div>
+    </div>
+  `;
+
+  // Position lane geometry now that DOM exists
+  layoutRaceTrack();
+  // Place snail elements on the track
+  spawnSnailEls();
+  // Render lettuce tray
+  renderLettuceTray();
+  // Wire up interactions
+  wireRaceInteractions();
+}
+
+function layoutRaceTrack() {
+  const track = document.getElementById('track');
+  if (!track) return;
+  const h = track.clientHeight;
+  const laneH = h / 4;
+  for (let i = 1; i <= 3; i++) {
+    const div = document.getElementById('div-' + i);
+    if (div) div.style.top = (laneH * i) + 'px';
+  }
+  // Lane labels at the top of each lane
+  document.querySelectorAll('[data-lane-label]').forEach(el => {
+    const i = parseInt(el.dataset.laneLabel);
+    el.style.top = (laneH * i + 4) + 'px';
+  });
+  // Your lane highlight
+  const yourLaneIdx = state.race.snails.findIndex(s => s.isYou);
+  const hi = document.getElementById('your-lane-hi');
+  if (hi) {
+    hi.style.top = (laneH * yourLaneIdx) + 'px';
+    hi.style.height = laneH + 'px';
+  }
+}
+
+function spawnSnailEls() {
+  const track = document.getElementById('track');
+  state.race.snails.forEach((sn, i) => {
+    const sd = SNAILS[sn.id];
+    const el = document.createElement('div');
+    el.className = 'race-snail' + (sn.isYou ? ' you' : '');
+    el.dataset.snailIdx = i;
+    el.innerHTML = snailSVG(sd, 1);
+    track.appendChild(el);
+    sn.el = el;
+  });
+}
+
+function renderLettuceTray() {
+  const slotsEl = document.getElementById('lettuce-slots');
+  if (!slotsEl) return;
+  slotsEl.innerHTML = state.race.lettuceTray.map((avail, i) => {
+    if (avail) return `<div class="lettuce-slot" data-lettuce-slot="${i}">${lettuceSVG(20)}</div>`;
+    return `<div class="lettuce-slot empty" data-lettuce-slot="${i}"></div>`;
+  }).join('');
+  // Wire up dragging
+  slotsEl.querySelectorAll('[data-lettuce-slot]').forEach(el => {
+    if (!el.classList.contains('empty')) {
+      attachLettuceDrag(el);
+    }
+  });
+}
+
+// --- Race interactions: pet, steer, drag-lettuce, tap-power -----------------
+// --- Shared pet/steer state to avoid leaking listeners on each race start --
+const petSteerState = {
+  petActive: false,
+  steerActive: false,
+  lastPetTime: 0,
+  // Arrow-key state
+  keyUp: false,
+  keyDown: false,
+};
+
+function petSteerDown(ev) {
+  if (!state.race || state.race.raceOver) return;
+  if (state.race.countdown > 0) return; // no input during countdown
+  const track = document.getElementById('track');
+  if (!track) return;
+  const point = getPoint(ev);
+  if (!point) return;
+  const rect = track.getBoundingClientRect();
+  const py = point.y - rect.top;
+  const laneH = rect.height / 4;
+  const yourLaneIdx = state.race.snails.findIndex(s => s.isYou);
+  const laneTop = laneH * yourLaneIdx;
+  const laneBottom = laneH * (yourLaneIdx + 1);
+  // Touch is in your lane (with a generous buffer so off-lane touches still count)
+  if (py >= laneTop - laneH * 0.3 && py <= laneBottom + laneH * 0.3) {
+    const you = state.race.yourSnail;
+    if (!you) return;
+    // Touch is for petting only — steering is on the arrow keys now.
+    petSteerState.petActive = true;
+    // Trigger an immediate effect on tap (don't require move)
+    petSteerMove(ev);
+  }
+}
+
+function petSteerMove(ev) {
+  if (!petSteerState.petActive) return;
+  if (!state.race) return;
+  const track = document.getElementById('track');
+  if (!track) return;
+  ev.preventDefault();
+  const point = getPoint(ev);
+  if (!point) return;
+  const you = state.race.yourSnail;
+  if (!you) return;
+  const now = performance.now();
+  if (now - petSteerState.lastPetTime > 50) {
+    you.morale = Math.min(1, you.morale + 0.05);
+    if (you.asleep > 0) you.asleep = Math.max(0, you.asleep - 0.5);
+    petSteerState.lastPetTime = now;
+  }
+}
+
+function petSteerUp() {
+  petSteerState.petActive = false;
+}
+
+let petSteerListenersAttached = false;
+function attachGlobalPetSteerListeners() {
+  if (petSteerListenersAttached) return;
+  document.addEventListener('pointermove', petSteerMove, { passive: false });
+  document.addEventListener('pointerup', petSteerUp);
+  document.addEventListener('pointercancel', petSteerUp);
+  // Arrow keys for steering
+  document.addEventListener('keydown', (ev) => {
+    if (state.screen !== 'race') return;
+    if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'W') {
+      petSteerState.keyUp = true;
+      ev.preventDefault();
+    } else if (ev.key === 'ArrowDown' || ev.key === 's' || ev.key === 'S') {
+      petSteerState.keyDown = true;
+      ev.preventDefault();
+    }
+  });
+  document.addEventListener('keyup', (ev) => {
+    if (ev.key === 'ArrowUp' || ev.key === 'w' || ev.key === 'W') {
+      petSteerState.keyUp = false;
+    } else if (ev.key === 'ArrowDown' || ev.key === 's' || ev.key === 'S') {
+      petSteerState.keyDown = false;
+    }
+  });
+  petSteerListenersAttached = true;
+}
+
+function wireRaceInteractions() {
+  const track = document.getElementById('track');
+  if (!track) return;
+  // The pointerdown stays on the track since it's track-local, but we replace
+  // any previous handler by setting it on a wrapper closure.
+  track.onpointerdown = petSteerDown;
+  attachGlobalPetSteerListeners();
+  attachGlobalLettuceListeners();
+
+  const powerBtn = document.getElementById('power-button');
+  if (powerBtn) {
+    powerBtn.onclick = () => activatePlayerPower();
+  }
+
+  const backBtn = document.getElementById('race-back');
+  if (backBtn) {
+    backBtn.onclick = () => {
+      // Quit race immediately — cancel the loop, drop race state, return to lobby
+      if (raceFrame) cancelAnimationFrame(raceFrame);
+      raceFrame = null;
+      state.race = null;
+      showScreen('lobby');
+    };
+  }
+}
+
+function getPoint(ev) {
+  if (ev.touches && ev.touches.length) {
+    return { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+  }
+  if (ev.clientX !== undefined) return { x: ev.clientX, y: ev.clientY };
+  return null;
+}
+function clamp(v, mn, mx) { return Math.max(mn, Math.min(mx, v)); }
+
+// --- Shared lettuce-drag state to avoid leaking listeners on re-render ----
+const lettuceDrag = {
+  active: false,
+  ghost: null,
+  slotIdx: null,
+};
+
+function startLettuceDrag(ev, slotEl) {
+  if (slotEl.classList.contains('empty')) return;
+  const slotIdx = parseInt(slotEl.dataset.lettuceSlot);
+  if (!state.race || !state.race.lettuceTray[slotIdx]) return;
+  ev.preventDefault();
+  const p = getPoint(ev);
+  if (!p) return;
+  lettuceDrag.active = true;
+  lettuceDrag.slotIdx = slotIdx;
+  const ghost = document.createElement('div');
+  ghost.style.position = 'fixed';
+  ghost.style.zIndex = '9999';
+  ghost.style.pointerEvents = 'none';
+  ghost.style.left = (p.x - 14) + 'px';
+  ghost.style.top = (p.y - 14) + 'px';
+  ghost.innerHTML = lettuceSVG(28);
+  document.body.appendChild(ghost);
+  lettuceDrag.ghost = ghost;
+}
+
+function moveLettuceDrag(ev) {
+  if (!lettuceDrag.active || !lettuceDrag.ghost) return;
+  ev.preventDefault();
+  const p = getPoint(ev);
+  if (!p) return;
+  lettuceDrag.ghost.style.left = (p.x - 14) + 'px';
+  lettuceDrag.ghost.style.top = (p.y - 14) + 'px';
+}
+
+function endLettuceDrag(ev) {
+  if (!lettuceDrag.active) return;
+  const p = getPoint(ev);
+  if (lettuceDrag.ghost) { lettuceDrag.ghost.remove(); lettuceDrag.ghost = null; }
+  const slotIdx = lettuceDrag.slotIdx;
+  lettuceDrag.active = false;
+  lettuceDrag.slotIdx = null;
+  if (!p) return;
+  const track = document.getElementById('track');
+  if (!track || !state.race) return;
+  const rect = track.getBoundingClientRect();
+  if (p.x < rect.left || p.x > rect.right || p.y < rect.top || p.y > rect.bottom) return;
+  const trackW = rect.width - 30;  // exclude finish strip — must match snail progress math
+  const xPct = (p.x - rect.left) / trackW;
+  const laneIdx = Math.floor((p.y - rect.top) / (rect.height / 4));
+  const yourLaneIdx = state.race.snails.findIndex(s => s.isYou);
+  if (laneIdx === yourLaneIdx && xPct < 1) {
+    state.race.trackLettuce.push({
+      laneIdx,
+      x: clamp(xPct, 0.05, 0.92),
+      id: 'l-' + Math.random().toString(36).slice(2, 8),
+      el: null,
+    });
+    state.race.lettuceTray[slotIdx] = false;
+    renderLettuceTray();
+  }
+}
+
+// Attach the shared move/up listeners once
+let lettuceListenersAttached = false;
+function attachGlobalLettuceListeners() {
+  if (lettuceListenersAttached) return;
+  document.addEventListener('pointermove', moveLettuceDrag, { passive: false });
+  document.addEventListener('pointerup', endLettuceDrag);
+  document.addEventListener('pointercancel', endLettuceDrag);
+  lettuceListenersAttached = true;
+}
+
+function attachLettuceDrag(slotEl) {
+  slotEl.addEventListener('pointerdown', (ev) => startLettuceDrag(ev, slotEl));
+}
+
+// ----- Race tick -----------------------------------------------------------
+function raceTick(now) {
+  if (state.screen !== 'race') return;
+  const dt = Math.min(0.05, (now - raceLastT) / 1000);
+  raceLastT = now;
+  const race = state.race;
+  if (!race) return;
+
+  // Countdown phase: show big number, no motion, no time elapsed
+  if (race.countdown > 0) {
+    race.countdown -= dt;
+    drawRace();
+    raceFrame = requestAnimationFrame(raceTick);
+    return;
+  }
+
+  if (!race.raceOver) {
+    race.elapsed += dt;
+    race.timeLeft = Math.max(0, race.duration - race.elapsed);
+  }
+
+  updateRaceState(dt);
+  drawRace();
+
+  raceFrame = requestAnimationFrame(raceTick);
+}
+
+function updateRaceState(dt) {
+  const race = state.race;
+
+  // Lettuce refill timer (one slot per 2.5s — faster, more ammo)
+  race.lettuceRefillTimer += dt;
+  if (race.lettuceRefillTimer >= 2.5) {
+    const emptyIdx = race.lettuceTray.findIndex(v => !v);
+    if (emptyIdx !== -1) {
+      race.lettuceTray[emptyIdx] = true;
+      renderLettuceTray();
+    }
+    race.lettuceRefillTimer = 0;
+  }
+
+  // Update snails
+  race.snails.forEach((sn, i) => {
+    if (sn.finishTime !== null) return;
+
+    // Asleep snails don't move at all (low morale → falls asleep, pet to wake them)
+    if (sn.asleep > 0) {
+      sn.asleep -= dt;
+      // Slowly recover a little morale even while asleep so they wake up okay
+      if (sn.asleep <= 0) {
+        sn.morale = Math.max(sn.morale, 0.35);  // wake up with some pep
+      }
+      return;
+    }
+
+    // Morale decay (only player has morale gameplay; AI morale stays high)
+    if (sn.isYou) {
+      sn.morale = Math.max(0, sn.morale - dt * 0.015);  // gentler decay (~66s to deplete from full)
+      if (sn.morale > race.stats.peakMorale) race.stats.peakMorale = sn.morale;
+      // Falling asleep at zero morale
+      if (sn.morale <= 0.001 && sn.asleep <= 0) {
+        sn.asleep = 2.5;
+        race.statusBubbles.push({ snailIdx: i, text: 'Zzz...', expiresAt: race.elapsed + 2.5 });
+        return;
+      }
+    } else {
+      sn.morale = clamp(sn.morale + (Math.random() - 0.5) * dt * 0.1, 0.4, 1);
+    }
+
+    // Base speed mod from morale: at full morale 1.05x, at 0 morale 0.55x
+    const moraleMod = 0.55 + sn.morale * 0.5;
+
+    // Veering / lane offset
+    if (sn.isYou) {
+      // Player's snail veers gently — a steady drift you correct with arrow keys
+      sn.veerPhase += dt * sn.veerSpeed;
+      const naturalVeer = Math.sin(sn.veerPhase) * 0.5;  // peak 50% off-center (was 85%)
+      // Pull toward the natural veer at a moderate rate (was 0.9)
+      const veerForce = (naturalVeer - sn.laneOffset) * dt * 0.5;
+      sn.laneOffset += veerForce;
+      // Player's keyboard input — strong, immediate steering
+      if (petSteerState.keyUp)   sn.laneOffset -= dt * 1.6;
+      if (petSteerState.keyDown) sn.laneOffset += dt * 1.6;
+    } else {
+      // AI snails wobble subtly within lane but don't go too far
+      sn.veerPhase += dt * sn.veerSpeed;
+      sn.laneOffset = Math.sin(sn.veerPhase) * 0.3;
+    }
+    sn.laneOffset = clamp(sn.laneOffset, -1, 1);
+
+    // Penalty for veering: at full off-lane (offset = 1), speed is 65% (was 50% — too punishing)
+    const veerPenalty = 1 - Math.abs(sn.laneOffset) * 0.35;
+
+    // Lettuce eat check (player only — AI gets free occasional boosts)
+    if (sn.isYou) {
+      race.trackLettuce.forEach((l, li) => {
+        if (l.consumed) return;
+        const yourLaneIdx = race.snails.findIndex(s => s.isYou);
+        if (l.laneIdx !== yourLaneIdx) return;
+        // Eat if snail is close enough OR if the snail just passed over the lettuce this frame
+        const closeEnough = Math.abs(sn.progress - l.x) < 0.04;       // ~4% of track (was 2.5%)
+        const passedOver = sn._lastProgress !== undefined && sn._lastProgress < l.x && sn.progress >= l.x;
+        if (closeEnough || passedOver) {
+          l.consumed = true;
+          sn.lettuceQueue.push({ remaining: 3.5 });
+          race.stats.lettuceUsed++;
+          // status bubble
+          race.statusBubbles.push({ snailIdx: i, text: 'YUM!', variant: 'yum', expiresAt: race.elapsed + 1.2 });
+        }
+      });
+    }
+    sn._lastProgress = sn.progress;
+
+    // Lettuce queue effect
+    sn.lettuceQueue = sn.lettuceQueue.filter(l => l.remaining > 0);
+    sn.lettuceQueue.forEach(l => l.remaining -= dt);
+    const lettuceMod = 1 + sn.lettuceQueue.length * 0.9;  // 90% boost per leaf (was 50%) — feels like a real surge
+
+    // Power active effect
+    let powerMod = 1;
+    if (sn.powerActive > 0) {
+      sn.powerActive -= dt;
+      if (sn.id === 'shelly') powerMod = 1.5;
+      if (sn.id === 'sparky') powerMod = 2.5;
+      // speedy is instant, slimey doesn't affect own speed
+    } else if (sn.shielded > 0) {
+      sn.shielded -= dt;
+    }
+
+    // Slime puddle effect — am I currently on a slime puddle laid by another snail?
+    let slimeMod = 1;
+    race.slimePuddles.forEach(p => {
+      if (p.expiresAt < race.elapsed) return;
+      if (sn.lane !== p.laneIdx) return;
+      if (sn.id === p.placedBy) return;
+      if (Math.abs(sn.progress - p.x) < 0.05) {
+        slimeMod = 0.5;
+        if (sn.slimedUntil < race.elapsed + 0.3) sn.slimedUntil = race.elapsed + 0.3;
+      }
+    });
+    if (sn.slimedUntil > race.elapsed) {
+      slimeMod = Math.min(slimeMod, 0.55);
+    }
+
+    // Final speed
+    sn.speedMod = moraleMod * lettuceMod * powerMod * veerPenalty * slimeMod;
+    sn.progress += sn.baseSpeed * sn.speedMod * dt;
+
+    // Power cooldown fill
+    if (sn.power < 1) {
+      sn.power = Math.min(1, sn.power + dt / SNAILS[sn.id].powerCooldown);
+    }
+
+    // AI behavior
+    if (!sn.isYou) {
+      if (race.elapsed >= sn.aiNextLettuceAt) {
+        sn.lettuceQueue.push({ remaining: 2 });
+        sn.aiNextLettuceAt = race.elapsed + 9 + Math.random() * 12;  // was 6+10
+      }
+      if (sn.power >= 1 && race.elapsed >= sn.aiNextPowerAt) {
+        triggerPower(i);
+        sn.aiNextPowerAt = race.elapsed + 18 + Math.random() * 18;  // was 12+14
+      }
+    }
+
+    // Finish
+    if (sn.progress >= 1 && sn.finishTime === null) {
+      sn.progress = 1;
+      sn.finishTime = race.elapsed;
+      if (!race.finishOrder.includes(sn.id)) {
+        race.finishOrder.push(sn.id);
+      }
+    }
+  });
+
+  // Race end conditions
+  if (!race.raceOver) {
+    if (race.finishOrder.length >= 4) {
+      endRace();
+    } else if (race.timeLeft <= 0) {
+      // Out of time — anyone unfinished gets a DNF, ranked by remaining progress
+      const remaining = race.snails.filter(s => s.finishTime === null);
+      remaining.sort((a, b) => b.progress - a.progress);
+      remaining.forEach(s => {
+        // s.finishTime stays null = DNF
+        s.dnfProgress = s.progress; // record where they stopped
+        if (!race.finishOrder.includes(s.id)) {
+          race.finishOrder.push(s.id);
+        }
+      });
+      endRace();
+    }
+  }
+
+  // Drop expired status bubbles
+  race.statusBubbles = race.statusBubbles.filter(b => b.expiresAt > race.elapsed);
+  // Drop expired slime puddles
+  race.slimePuddles = race.slimePuddles.filter(p => p.expiresAt > race.elapsed);
+  // Drop consumed lettuce
+  race.trackLettuce = race.trackLettuce.filter(l => !l.consumed);
+}
+
+function activatePlayerPower() {
+  const race = state.race;
+  if (!race || race.raceOver) return;
+  const idx = race.snails.findIndex(s => s.isYou);
+  const sn = race.snails[idx];
+  if (sn.power < 1) return;
+  triggerPower(idx);
+}
+
+function triggerPower(snailIdx) {
+  const race = state.race;
+  const sn = race.snails[snailIdx];
+  const sd = SNAILS[sn.id];
+  if (sn.power < 1) return;
+  sn.power = 0;
+  if (sn.isYou) race.stats.powersUsed++;
+
+  if (sn.id === 'shelly') {
+    sn.powerActive = sd.powerDuration;
+    sn.shielded = sd.powerDuration;
+  } else if (sn.id === 'sparky') {
+    sn.powerActive = sd.powerDuration;
+  } else if (sn.id === 'speedy') {
+    sn.progress = Math.min(1, sn.progress + 0.08);
+    sn.powerActive = 0;
+  } else if (sn.id === 'slimey') {
+    // Drop a slime puddle behind the snail in the same lane
+    race.slimePuddles.push({
+      laneIdx: sn.lane,
+      x: Math.max(0, sn.progress - 0.04),
+      expiresAt: race.elapsed + sd.powerDuration,
+      placedBy: sn.id,
+      placerProgress: sn.progress,
+    });
+  }
+
+  race.statusBubbles.push({
+    snailIdx,
+    text: sd.powerLabel + '!',
+    expiresAt: race.elapsed + 1.2,
+  });
+
+  // Spawn a one-shot flash visual at the snail's location
+  const track = document.getElementById('track');
+  if (track) {
+    const trackRect = track.getBoundingClientRect();
+    const trackW = trackRect.width - 30;
+    const laneH = trackRect.height / 4;
+    const x = sn.progress * trackW;
+    const y = laneH * (sn.lane + 0.5);
+    const flash = document.createElement('div');
+    flash.className = 'power-flash';
+    flash.textContent = sd.powerLabel + '!';
+    flash.style.left = x + 'px';
+    flash.style.top = y + 'px';
+    track.appendChild(flash);
+    setTimeout(() => flash.remove(), 700);
+  }
+}
+
+// ----- Draw race -----------------------------------------------------------
+function drawRace() {
+  const race = state.race;
+  const track = document.getElementById('track');
+  if (!track) return;
+  const rect = track.getBoundingClientRect();
+  const trackW = rect.width - 30;        // minus finish strip
+  const laneH = rect.height / 4;
+
+  // Countdown overlay
+  const cdOverlay = document.getElementById('countdown-overlay');
+  const cdNum = document.getElementById('countdown-num');
+  if (cdOverlay && cdNum) {
+    if (race.countdown > 0) {
+      cdOverlay.classList.remove('hidden');
+      // 3.5..2.5 = "3", 2.5..1.5 = "2", 1.5..0.5 = "1", 0.5..0 = "GO!"
+      let txt;
+      if (race.countdown > 2.5) txt = '3';
+      else if (race.countdown > 1.5) txt = '2';
+      else if (race.countdown > 0.5) txt = '1';
+      else txt = 'GO!';
+      if (cdNum.textContent !== txt) {
+        cdNum.textContent = txt;
+        cdNum.classList.toggle('go', txt === 'GO!');
+        // Re-trigger pop animation
+        cdNum.style.animation = 'none';
+        cdNum.offsetHeight;
+        cdNum.style.animation = '';
+      }
+    } else {
+      cdOverlay.classList.add('hidden');
+    }
+  }
+
+  // Time pill
+  const timeEl = document.getElementById('race-time');
+  if (timeEl) timeEl.textContent = formatTime(race.timeLeft);
+
+  // Position pill — figure out player rank
+  const youSnail = race.yourSnail;
+  const sortedByProgress = [...race.snails].sort((a, b) => {
+    if (a.finishTime !== null && b.finishTime !== null) return a.finishTime - b.finishTime;
+    if (a.finishTime !== null) return -1;
+    if (b.finishTime !== null) return 1;
+    return b.progress - a.progress;
+  });
+  const yourRank = sortedByProgress.indexOf(youSnail) + 1;
+  const posEl = document.getElementById('race-pos');
+  if (posEl) posEl.textContent = yourRank + (yourRank === 1 ? 'st' : yourRank === 2 ? 'nd' : yourRank === 3 ? 'rd' : 'th');
+
+  // Progress strip percentages
+  race.snails.forEach(sn => {
+    const el = document.querySelector(`[data-pct-for="${sn.id}"]`);
+    if (el) el.textContent = Math.round(sn.progress * 100) + '%';
+  });
+
+  // Morale bar
+  const moralePct = Math.round(youSnail.morale * 100);
+  const fill = document.getElementById('morale-fill');
+  const moralePctEl = document.getElementById('morale-pct');
+  if (fill) {
+    fill.style.width = moralePct + '%';
+    fill.classList.toggle('low', youSnail.morale < 0.3);
+    fill.classList.toggle('mid', youSnail.morale >= 0.3 && youSnail.morale < 0.6);
+  }
+  if (moralePctEl) moralePctEl.textContent = moralePct + '%';
+
+  // Power button
+  const powerBtn = document.getElementById('power-button');
+  const statusEl = document.getElementById('power-status');
+  if (powerBtn) {
+    if (youSnail.power >= 1) {
+      powerBtn.classList.remove('disabled');
+      if (statusEl) {
+        statusEl.textContent = 'READY';
+        statusEl.classList.remove('cd');
+      }
+    } else {
+      powerBtn.classList.add('disabled');
+      const cdSec = Math.ceil((1 - youSnail.power) * SNAILS[youSnail.id].powerCooldown);
+      if (statusEl) {
+        statusEl.textContent = cdSec + 's';
+        statusEl.classList.add('cd');
+      }
+    }
+  }
+
+  // Position snail elements
+  race.snails.forEach((sn, i) => {
+    if (!sn.el) return;
+    const x = sn.progress * trackW;
+    const laneCenterY = laneH * (sn.lane + 0.5);
+    const offsetY = sn.laneOffset * (laneH * 0.4);
+    sn.el.style.left = (x - 25) + 'px';
+    sn.el.style.top = (laneCenterY + offsetY - 21) + 'px';
+    sn.el.classList.toggle('boosted', sn.powerActive > 0 && sn.id !== 'shelly');
+    sn.el.classList.toggle('shielded', sn.shielded > 0);
+    sn.el.classList.toggle('asleep', sn.asleep > 0);
+    sn.el.classList.toggle('veering', sn.isYou && Math.abs(sn.laneOffset) > 0.5);
+    sn.el.classList.toggle('lettuce-boost', sn.lettuceQueue.length > 0);
+  });
+
+  // Update morale label depending on situation
+  const moraleLabel = document.querySelector('.morale-card-label');
+  if (moraleLabel) {
+    if (Math.abs(youSnail.laneOffset) > 0.5) {
+      moraleLabel.textContent = '⚠ ↑↓ keys — steer back to lane!';
+      moraleLabel.style.color = '#D85A30';
+    } else if (youSnail.morale < 0.35) {
+      moraleLabel.textContent = '⚠ pet your snail!';
+      moraleLabel.style.color = '#D85A30';
+    } else {
+      moraleLabel.textContent = 'morale · drag to pet · ↑↓ to steer';
+      moraleLabel.style.color = '';
+    }
+  }
+
+  // Track lettuce
+  // Remove DOM for consumed; spawn for new
+  race.trackLettuce.forEach(l => {
+    if (l.consumed && l.el) { l.el.remove(); l.el = null; return; }
+    if (!l.el) {
+      l.el = document.createElement('div');
+      l.el.className = 'track-lettuce';
+      l.el.innerHTML = lettuceSVG(28);
+      track.appendChild(l.el);
+    }
+    const x = l.x * trackW;
+    const laneCenterY = laneH * (l.laneIdx + 0.5);
+    l.el.style.left = (x - 14) + 'px';
+    l.el.style.top = (laneCenterY - 14) + 'px';
+  });
+
+  // Slime puddles
+  // Track existing puddle DOM via map
+  if (!race._puddleEls) race._puddleEls = new Map();
+  const validIds = new Set();
+  race.slimePuddles.forEach(p => {
+    const id = p.laneIdx + ':' + p.x.toFixed(3) + ':' + p.expiresAt.toFixed(2);
+    validIds.add(id);
+    let el = race._puddleEls.get(id);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'slime-puddle';
+      track.appendChild(el);
+      race._puddleEls.set(id, el);
+    }
+    const x = p.x * trackW;
+    const laneCenterY = laneH * (p.laneIdx + 0.5);
+    el.style.left = x + 'px';
+    el.style.top = laneCenterY + 'px';
+    el.style.opacity = Math.min(1, (p.expiresAt - race.elapsed) / 2);
+  });
+  // Remove expired puddle DOM
+  race._puddleEls.forEach((el, id) => {
+    if (!validIds.has(id)) {
+      el.remove();
+      race._puddleEls.delete(id);
+    }
+  });
+
+  // Status bubbles
+  if (!race._bubbleEls) race._bubbleEls = new Map();
+  const liveBubbleKeys = new Set();
+  race.statusBubbles.forEach((b, idx) => {
+    const key = b.snailIdx + ':' + b.text + ':' + b.expiresAt.toFixed(2);
+    liveBubbleKeys.add(key);
+    let el = race._bubbleEls.get(key);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'race-status-bubble' + (b.variant ? ' ' + b.variant : '');
+      el.textContent = b.text;
+      track.appendChild(el);
+      race._bubbleEls.set(key, el);
+    }
+    const sn = race.snails[b.snailIdx];
+    const x = sn.progress * trackW;
+    const laneCenterY = laneH * (sn.lane + 0.5);
+    el.style.left = x + 'px';
+    el.style.top = (laneCenterY - 18) + 'px';
+  });
+  race._bubbleEls.forEach((el, key) => {
+    if (!liveBubbleKeys.has(key)) {
+      el.remove();
+      race._bubbleEls.delete(key);
+    }
+  });
+}
+
+function formatTime(sec) {
+  sec = Math.max(0, sec);
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function endRace() {
+  state.race.raceOver = true;
+  if (raceFrame) cancelAnimationFrame(raceFrame);
+  // Build results data
+  // Defensively de-dupe finishOrder while preserving order
+  const seen = new Set();
+  const order = state.race.finishOrder.filter(id => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+  // If somehow not all 4 snails are in there, append the missing ones (sorted by progress)
+  const missing = state.race.snails.filter(s => !seen.has(s.id))
+                                    .sort((a, b) => b.progress - a.progress);
+  missing.forEach(s => order.push(s.id));
+
+  state.results = {
+    finishOrder: order,
+    times: state.race.snails.reduce((acc, sn) => { acc[sn.id] = sn.finishTime; return acc; }, {}),
+    dnfProgress: state.race.snails.reduce((acc, sn) => { acc[sn.id] = sn.dnfProgress || 0; return acc; }, {}),
+    yourSnail: state.pickedSnail,
+    yourRank: order.indexOf(state.pickedSnail) + 1,
+    stats: state.race.stats,
+  };
+  // Wait a beat then transition
+  setTimeout(() => showScreen('results'), 1200);
+}
+
+// ----- Results -------------------------------------------------------------
+function renderResults() {
+  const r = state.results;
+  if (!r) { showScreen('lobby'); return; }
+  const youSnail = SNAILS[r.yourSnail];
+  const rankWord = ['1st', '2nd', '3rd', '4th'][r.yourRank - 1];
+  const titleByRank = { 1: 'YOU WON!', 2: '2nd place!', 3: '3rd place!', 4: 'so close!' };
+  const subByRank = {
+    1: 'incredible coaching!',
+    2: 'so close to gold!',
+    3: 'still on the podium!',
+    4: 'better luck next race!'
+  };
+  const medalConfig = {
+    1: { label: '🥇 GOLD', bg: '#FFD86E', border: '#854F0B', textColor: '#5C3408' },
+    2: { label: '🥈 SILVER', bg: '#C8C9CA', border: '#6E6F71', textColor: '#2A4019' },
+    3: { label: '🥉 BRONZE', bg: '#D29764', border: '#854F0B', textColor: '#5C3408' },
+    4: { label: '4TH', bg: '#E8DDC4', border: '#854F0B', textColor: '#5C3408' },
+  };
+  const medal = medalConfig[r.yourRank];
+
+  const standingsRows = r.finishOrder.map((id, i) => {
+    const s = SNAILS[id];
+    const pos = i + 1;
+    const isYou = id === r.yourSnail;
+    const isWinner = pos === 1;
+    let bg = '#F4EFD9', border = '#C9B98A', txtColor = '#2A4019';
+    if (isWinner) { bg = '#FFE4B0'; border = '#854F0B'; txtColor = '#854F0B'; }
+    if (isYou && !isWinner) { bg = s.pillBg; border = s.darkColor; txtColor = s.darkColor; }
+    const t = r.times[id];
+    const dnfProgress = r.dnfProgress[id];
+    const timeText = (t === null || t === undefined)
+      ? `DNF · ${Math.round((dnfProgress || 0) * 100)}%`
+      : formatTime(t);
+    return `
+      <div class="standings-row" style="background:${bg};border-color:${border};">
+        <div class="position" style="background:${isWinner ? '#FFB84D' : '#FFFAEC'};border-color:${border};color:${txtColor};">${pos}</div>
+        <div class="small-portrait" style="background:${s.pillBg};border-color:${s.darkColor};">
+          ${snailSVG(s, 0.5)}
+        </div>
+        <p class="name" style="color:${txtColor};">${s.name}${isYou ? ' <span style="font-weight:600;font-size:10px;opacity:0.8;">(you)</span>' : ''}</p>
+        <p class="time" style="color:${txtColor};">${timeText}</p>
+      </div>
+    `;
+  }).join('');
+
+  const stats = r.stats;
+  const peakMoralePct = Math.round(stats.peakMorale * 100);
+
+  document.getElementById('screen-results').innerHTML = `
+    <div class="results-hero" style="margin: 14px 0 14px;">
+      <p class="eyebrow">race complete!</p>
+      <h1 class="title" style="font-size:38px;">${titleByRank[r.yourRank]}</h1>
+    </div>
+
+    <div class="card" style="text-align:center; position: relative; margin-bottom: 12px;">
+      <div class="results-medal-badge" style="background:${medal.bg};border-color:${medal.border};color:${medal.textColor};">${medal.label}</div>
+      <div class="snail-portrait results-hero-portrait" style="background:${youSnail.portraitBg};border-color:${youSnail.darkColor};">
+        ${snailSVG(youSnail, 1.6)}
+      </div>
+      <p class="snail-name">${youSnail.name}</p>
+      <p style="font-size:12px;color:#5C6F2F;margin:6px 0 0;font-weight:600;">${subByRank[r.yourRank]}</p>
+    </div>
+
+    <div class="card standings-card">
+      <p class="lettuce-tray-label" style="font-size:10px;margin-bottom:8px;">final standings</p>
+      ${standingsRows}
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <p class="stat-value">${stats.lettuceUsed}</p>
+        <p class="stat-label">lettuce</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-value">${stats.powersUsed}</p>
+        <p class="stat-label">powers used</p>
+      </div>
+      <div class="stat-card">
+        <p class="stat-value">${peakMoralePct}%</p>
+        <p class="stat-label">peak morale</p>
+      </div>
+    </div>
+
+    <div class="results-cta-row">
+      <button class="btn btn-secondary" id="results-lobby">← Lobby</button>
+      <button class="btn btn-primary" id="results-replay">⚔ Race again →</button>
+    </div>
+  `;
+
+  document.getElementById('results-lobby').addEventListener('click', () => showScreen('lobby'));
+  document.getElementById('results-replay').addEventListener('click', () => showScreen('tutorial'));
+}
+
+// ============================================================================
+//   BOOT
+// ============================================================================
+buildJungleBackdrop();
+showScreen('lobby');
+
+// Re-layout race when window resizes (for mobile rotation)
+window.addEventListener('resize', () => {
+  if (state.screen === 'race') layoutRaceTrack();
+});
+
+// When the tab becomes visible again, reset the dt baseline so we don't
+// instantly process all the time that passed while hidden
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) {
+    raceLastT = performance.now();
+  }
+});
+</script>
+</body>
+</html>
